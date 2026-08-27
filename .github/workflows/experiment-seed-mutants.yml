@@ -1,0 +1,64 @@
+# CIS*4150 experiment: generate and verify the seeded mutant patches.
+# Manual only (Actions tab > "Experiment: seed mutants" > Run workflow).
+#
+# Runs mutmut on Linux, exports the sampled mutants as patches
+# (M01..M<count>), checks that the first ten are byte-identical to the ones
+# already committed, then applies every defect patch (real + mutants) and
+# confirms the offline suite fails. With "commit" ticked the new patches are
+# pushed to the branch the workflow was started from. That push is made with
+# the workflow token, so it does not trigger the experiment pipelines.
+name: "Experiment: seed mutants"
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Total mutant patches (M01..Mnn). 25 mutants + 5 real bugs = 30 defects"
+        default: "25"
+      commit:
+        description: "Commit the generated patches back to this branch"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    name: mutmut sample + defect verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies and mutmut
+        run: |
+          python -m pip install -r experiment/ci/requirements-ci.txt mutmut==3.8.1
+          python -m pip install --no-deps -e .
+      - name: Run mutmut
+        run: mutmut run --max-children 4 2>&1 | tail -n 40
+      - name: Export sampled mutants as patches
+        run: python experiment/scripts/sample_mutants.py --seed 4150 --count "${{ inputs.count }}" --frozen
+      - name: Check M01-M10 are unchanged
+        run: git diff --exit-code -- experiment/defects/mutants/M0[1-9].patch experiment/defects/mutants/M10.patch
+      - name: Verify every defect fails the offline suite
+        run: python experiment/scripts/verify_defects.py --xdist
+      - name: Upload defects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seeded-defects
+          path: |
+            experiment/defects/
+            experiment/mutation/
+      - name: Commit patches
+        if: inputs.commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiment/defects experiment/mutation
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "experiment: seed mutants M01-M${{ inputs.count }} and verify all defects"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

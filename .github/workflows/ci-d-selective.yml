@@ -1,0 +1,98 @@
+# Config D: Selective. Runs only the tests a change affects (pytest-testmon).
+# Look at: the "Seed" step. It runs only when the cached database is missing,
+# and its time is reported separately from the test step.
+name: "CI-D Selective"
+
+on:
+  push:
+    branches: ["ci-experiment", "replay/**", "defect/**", "timing/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Affected tests (pytest-testmon)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -r experiment/ci/requirements-ci.txt
+          python -m pip install --no-deps -e .
+      - name: Resolve testmon base commit
+        id: base
+        shell: bash
+        run: |
+          case "$GITHUB_REF_NAME" in
+            replay/*)      base=$(git rev-parse HEAD~1) ;;
+            ci-experiment) base=$(git rev-parse HEAD) ;;
+            *)             base=$(git merge-base origin/ci-experiment HEAD) ;;
+          esac
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+          echo "testmon base commit: $base"
+      - name: Restore testmon database for the base commit
+        id: db
+        uses: actions/cache/restore@v4
+        with:
+          path: .testmondata*
+          key: testmon-${{ runner.os }}-py312-${{ hashFiles('experiment/ci/requirements-ci.txt') }}-${{ steps.base.outputs.sha }}
+      - name: Seed testmon database from the base commit (untimed)
+        if: steps.db.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          rm -f .testmondata*
+          git checkout -q --detach "${{ steps.base.outputs.sha }}"
+          # failures here must not stop the job
+          python -m pytest tests/ --testmon -p no:cacheprovider -q || true
+          git checkout -q --detach "$GITHUB_SHA"
+      - name: Save seeded testmon database
+        if: steps.db.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .testmondata*
+          key: testmon-${{ runner.os }}-py312-${{ hashFiles('experiment/ci/requirements-ci.txt') }}-${{ steps.base.outputs.sha }}
+      - name: Run affected tests
+        shell: bash
+        run: |
+          set +e
+          python -m pytest tests/ --testmon -p no:cacheprovider --junitxml=junit-selected.xml | tee pytest-selected.log
+          rc=${PIPESTATUS[0]}
+          # exit 5 = no tests selected
+          if [ "$rc" -eq 5 ]; then echo "testmon selected no tests"; exit 0; fi
+          exit "$rc"
+      - name: Report selection
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "testmon_db=${{ steps.db.outputs.cache-hit == 'true' && 'cache' || 'seeded-in-job' }}"
+            echo "base_sha=${{ steps.base.outputs.sha }}"
+            echo "head_sha=$GITHUB_SHA"
+            grep -E "^testmon:" pytest-selected.log | head -n 1 || true
+            tail -n 1 pytest-selected.log || true
+          } > selection.txt
+          cat selection.txt
+          { echo '```'; cat selection.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save testmon database for the next replayed commit
+        if: always() && startsWith(github.ref_name, 'replay/')
+        uses: actions/cache/save@v4
+        with:
+          path: .testmondata*
+          key: testmon-${{ runner.os }}-py312-${{ hashFiles('experiment/ci/requirements-ci.txt') }}-${{ github.sha }}
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-selective
+          path: |
+            junit-*.xml
+            pytest-selected.log
+            selection.txt
