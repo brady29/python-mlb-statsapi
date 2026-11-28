@@ -163,3 +163,4 @@ utils/*.json
 .testmondata*
 /mutants/
 /mutmut_run.log
+/experiment/mutation/summary.this-run.csv

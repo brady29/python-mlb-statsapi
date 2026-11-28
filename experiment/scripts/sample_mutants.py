@@ -3,7 +3,16 @@
 Run from the repo root on Linux/WSL after `mutmut run` (mutmut 3 does not run on
 native Windows):
 
-    python experiment/scripts/sample_mutants.py --seed 4150 --count 10
+    python experiment/scripts/sample_mutants.py --seed 4150 --count 25 --frozen
+
+The first 10 mutants are always the original seed-4150 draw (M01-M10). Asking
+for more keeps those ten and draws the rest, with the same generator, from the
+killed mutants that are left, so growing the sample never renumbers a defect.
+
+--frozen samples from the committed experiment/mutation/mutmut-results.txt
+instead of this run's results and leaves that file and summary.csv alone. It
+still checks that every sampled mutant was killed in this run. Use it whenever
+the committed results are the ones reported in the paper.
 
 Outputs (all committed so the sample is reproducible without rerunning mutmut):
     experiment/mutation/mutmut-results.txt   every mutant and its status
@@ -40,29 +49,53 @@ def module_of(name: str) -> str:
     return name.split(".x")[0].replace(".", "/") + ".py"
 
 
+BASE_COUNT = 10  # size of the original draw; M01-M10 must never change
+
+
+def parse_results(text: str) -> dict[str, str]:
+    results: dict[str, str] = {}
+    for line in text.splitlines():
+        m = re.match(r"\s*(\S+): (.+)$", line)
+        if m:
+            results[m.group(1)] = m.group(2).strip()
+    return results
+
+
+def draw_sample(killed: list[str], seed: int, count: int) -> list[str]:
+    """Original draw of BASE_COUNT, then extra draws from what is left."""
+    rng = random.Random(seed)
+    sample = rng.sample(killed, min(count, BASE_COUNT))
+    if count > BASE_COUNT:
+        taken = set(sample)
+        rest = [k for k in killed if k not in taken]
+        sample += rng.sample(rest, count - BASE_COUNT)
+    return sample
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=4150)
     ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--frozen", action="store_true",
+                    help="sample from the committed mutmut-results.txt, do not rewrite it")
     opts = ap.parse_args()
-
-    raw = run(MUTMUT + ["results", "--all", "true"])
-    results: dict[str, str] = {}
-    for line in raw.splitlines():
-        m = re.match(r"\s*(\S+): (.+)$", line)
-        if m:
-            results[m.group(1)] = m.group(2).strip()
 
     mut_dir = ROOT / "experiment" / "mutation"
     mut_dir.mkdir(parents=True, exist_ok=True)
-    (mut_dir / "mutmut-results.txt").write_text(
-        "".join(f"{k}: {v}\n" for k, v in sorted(results.items())), encoding="utf-8"
-    )
+    this_run = parse_results(run(MUTMUT + ["results", "--all", "true"]))
+    if opts.frozen:
+        results = parse_results((mut_dir / "mutmut-results.txt").read_text(encoding="utf-8"))
+    else:
+        results = this_run
+        (mut_dir / "mutmut-results.txt").write_text(
+            "".join(f"{k}: {v}\n" for k, v in sorted(results.items())), encoding="utf-8"
+        )
 
     per_module: dict[str, Counter] = {}
-    for name, status in results.items():
+    for name, status in (this_run if opts.frozen else results).items():
         per_module.setdefault(module_of(name), Counter())[status] += 1
-    with open(mut_dir / "summary.csv", "w", newline="", encoding="utf-8") as f:
+    summary_path = mut_dir / ("summary.this-run.csv" if opts.frozen else "summary.csv")
+    with open(summary_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["module", "total", "killed", "survived", "other", "mutation_score_pct"])
         totals = Counter()
@@ -78,7 +111,13 @@ def main() -> None:
                     f"{100 * totals['killed'] / total:.1f}"])
 
     killed = sorted(n for n, s in results.items() if s == "killed")
-    sample = random.Random(opts.seed).sample(killed, opts.count)
+    sample = draw_sample(killed, opts.seed, opts.count)
+    not_killed = [n for n in sample if this_run.get(n) != "killed"]
+    if not_killed:
+        raise SystemExit(
+            "sampled mutants not killed in this mutmut run (results differ from the "
+            "committed ones): " + ", ".join(f"{n}={this_run.get(n)}" for n in not_killed)
+        )
 
     out_dir = ROOT / "experiment" / "defects" / "mutants"
     out_dir.mkdir(parents=True, exist_ok=True)
