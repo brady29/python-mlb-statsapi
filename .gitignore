@@ -164,3 +164,4 @@ utils/*.json
 /mutants/
 /mutmut_run.log
 /experiment/mutation/summary.this-run.csv
+/experiment/results/artifacts/

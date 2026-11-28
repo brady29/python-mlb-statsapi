@@ -8,13 +8,14 @@ live on `defect/*` branches made from it.
 
 | Path | Why |
 |---|---|
-| `.github/workflows/ci-{a,b,c,d}-*.yml` | The four pipelines under test |
+| `.github/workflows/ci-{a,b,b1,b2,c,d}-*.yml` | The pipelines under test |
+| `.github/workflows/experiment-seed-mutants.yml` | Manual job that generates and verifies the mutant patches |
 | `.github/workflows/claude*.yml`, `docs.yml` | Removed: need upstream secrets / Pages and would add unrelated runs |
 | `.github/workflows/build-and-test.yml`, `external-tests.yml` | Kept unchanged: `tests/test_release_validation.py` reads them. They only trigger on `main`/`release/**`, a weekly schedule (off by default in forks) or manual dispatch, so they never run on experiment branches |
 | `experiment/ci/requirements-ci.txt` | Pinned dependencies for every pipeline (Python 3.12) |
 | `pyproject.toml` `[tool.mutmut]` | Mutation-testing scope |
 
-## The four pipelines
+## The pipelines
 
 All run on `ubuntu-latest`, Python 3.12, the same pinned requirements, and
 trigger on pushes to `ci-experiment`, `replay/**`, `defect/**`, `timing/**`
@@ -25,16 +26,24 @@ offline tests only.
 |---|---|---|---|---|---|
 | A Baseline | `ci-a-baseline.yml` | all (offline + live) | none | no | 1 |
 | B Cached + parallel | `ci-b-cached-parallel.yml` | all | pip (`setup-python` cache) | `pytest -n auto` | 1 |
+| B1 Cached only | `ci-b1-cached.yml` | all | pip (`setup-python` cache) | no | 1 |
+| B2 Parallel only | `ci-b2-parallel.yml` | all | none | `pytest -n auto` | 1 |
 | C Staged | `ci-c-staged.yml` | offline, then live | none | no | 2 (`live` `needs: offline`) |
 | D Selective | `ci-d-selective.yml` | testmon-affected only | `.testmondata` via `actions/cache` | no | 1 |
 
-C and D change one thing each relative to A, so their effect is not confounded
-with caching or parallelism. D treats "no tests selected" (pytest exit 5) as a
-pass.
+B1, B2, C and D change one thing each relative to A. B is B1 + B2 together;
+comparing A, B1, B2 and B separates the effect of caching from the effect of
+parallelism. D treats "no tests selected" (pytest exit 5) as a pass.
 
-**Selective setup:** make `ci-experiment` the fork's default branch and run
-CI-D there once on clean v1.1.1. That seeds `.testmondata`; `defect/*` and
-`replay/*` branches fall back to the default branch's cache.
+**Selective setup:** CI-D restores the testmon database for the exact commit
+a branch started from. If the cache has none, the job records it in a separate
+"Seed" step, so CI-D never runs the whole suite unnoticed. `selection.txt` in
+each run's artifact says which happened (`testmon_db=cache` or
+`seeded-in-job`), and `collect_runs.py` reports seed time (`seed_s`) apart from
+test time (`test_s`).
+
+Look at: keep `ci-experiment` as the default branch and let CI-D finish there
+once before pushing defect branches.
 
 ## Test suite at v1.1.1
 
@@ -72,7 +81,11 @@ mutmut run --max-children 10
 python experiment/scripts/sample_mutants.py --seed 4150 --count 10
 ```
 
-## Seeded defects (15)
+## Seeded defects (30 = 5 real + 25 mutants)
+
+M11-M25 come from the manual **Experiment: seed mutants** workflow. It keeps
+M01-M10 unchanged, draws 15 more with the same seed, and writes
+`defects/verification.csv` with how many offline tests each defect fails.
 
 Every defect applies cleanly to v1.1.1 (`git apply`) and fails the full
 offline suite. "Selected" is what testmon chose locally after a clean seed run.
@@ -113,13 +126,64 @@ Surviving mutants are invisible to every config, so they cannot separate them.
 M04, M06, M08 are each caught by a single test: the strongest probes for
 selective testing.
 
+### Extra mutants (15, same seed, drawn after M01-M10)
+
+| ID | mutmut name |
+|---|---|
+| M11 | `mlb_dataadapter.xǁMlbDataAdapterǁ__init____mutmut_13` |
+| M12 | `mlb_dataadapter.x__configure_retry_adapters__mutmut_8` |
+| M13 | `mlb_dataadapter.xǁMlbDataAdapterǁget__mutmut_50` |
+| M14 | `mlb_dataadapter.x__configure_library_session__mutmut_2` |
+| M15 | `_http.x__compatibility_warning_stacklevel__mutmut_9` |
+| M16 | `mlb_dataadapter.xǁMlbDataAdapterǁget__mutmut_100` |
+| M17 | `mlb_dataadapter.xǁMlbDataAdapterǁclose__mutmut_1` |
+| M18 | `_http.x__build_http_error__mutmut_2` |
+| M19 | `_http.x__extract_error_response_data__mutmut_1` |
+| M20 | `mlb_dataadapter.xǁMlbResultǁ__init____mutmut_2` |
+| M21 | `mlb_dataadapter.xǁMlbDataAdapterǁget__mutmut_31` |
+| M22 | `mlb_dataadapter.x__configure_retry_adapters__mutmut_11` |
+| M23 | `mlb_dataadapter.xǁMlbResultǁ__init____mutmut_5` |
+| M24 | `mlb_dataadapter.xǁMlbDataAdapterǁget__mutmut_56` |
+| M25 | `mlb_dataadapter.x_create_retry_policy__mutmut_30` |
+
+## Commit replay
+
+`scripts/make_replay_branch.sh N` builds `replay/last-N`: the last N non-merge
+commits up to v1.1.1, each with `experiment/` and the `ci-*.yml` workflows
+added.
+
+Look at: with N = 30, 20 of the commits change only documentation.
+
+## Run order
+
+```bash
+# 1. Push ci-experiment; wait for all six pipelines.
+# 2. Actions tab: run "Experiment: seed mutants" (count 25), then pull.
+git pull
+# 3. Defects
+experiment/scripts/make_defect_branches.sh --push
+# 4. Replay
+experiment/scripts/make_replay_branch.sh 30 --push
+# 5. Repeats
+experiment/scripts/repeat_runs.sh <owner>/python-mlb-statsapi ci-experiment 5
+# 6. Results
+python experiment/scripts/collect_runs.py --repo <owner>/python-mlb-statsapi
+python experiment/scripts/summarize_runs.py
+python experiment/scripts/score_detection.py --repo <owner>/python-mlb-statsapi
+```
+
 ## Scripts
 
 | Script | Does |
 |---|---|
 | `scripts/sample_mutants.py` | Exports mutmut results, per-module scores and the seeded mutant patches |
+| `scripts/verify_defects.py [--xdist]` | Applies each patch, runs the offline suite, writes `defects/verification.csv` |
 | `scripts/make_defect_branches.sh [--push]` | One `defect/<ID>` branch per patch from `ci-experiment` |
-| `scripts/collect_runs.py --repo <owner>/python-mlb-statsapi` | Workflow wall-clock, queue time, time to first failure, per-job times → `results/runs.csv` |
+| `scripts/make_replay_branch.sh N [--push]` | `replay/last-N`, pushed one commit at a time |
+| `scripts/repeat_runs.sh <owner>/<repo> <branch> [N]` | Starts every pipeline N more times on a branch |
+| `scripts/collect_runs.py --repo <owner>/python-mlb-statsapi` | Workflow wall-clock, queue time, time to first failure, test-step and seed-step times → `results/runs.csv` |
+| `scripts/summarize_runs.py [--by-branch]` | Median, min, max and IQR per config → `results/timing_summary.csv` |
+| `scripts/score_detection.py --repo <owner>/python-mlb-statsapi` | Offline-test detection per defect and config → `results/detection.csv`, `results/detection_matrix.csv` |
 
 ## Local pilot timings (Windows, 12 threads; not CI numbers)
 
