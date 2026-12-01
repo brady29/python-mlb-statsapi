@@ -44,10 +44,17 @@ FIELDS = [
 
 def gh_json(path: str) -> list | dict:
     out = subprocess.run(
-        ["gh", "api", "-X", "GET", "--paginate", "--slurp", path],
+        ["gh", "api", "-X", "GET", "--paginate", path],
         capture_output=True, text=True, check=True,
     ).stdout
-    return json.loads(out)
+    decoder, pages, i = json.JSONDecoder(), [], 0
+    while i < len(out):
+        if out[i].isspace():
+            i += 1
+            continue
+        page, i = decoder.raw_decode(out, i)
+        pages.append(page)
+    return pages
 
 
 def ts(value: str | None) -> datetime | None:
@@ -59,7 +66,6 @@ def secs(a: datetime | None, b: datetime | None) -> str:
 
 
 def step_seconds(jobs: list[dict], prefix: str) -> float | None:
-    """Seconds spent in steps whose name starts with `prefix`."""
     total, seen = 0.0, False
     for job in jobs:
         for step in job.get("steps") or []:
@@ -79,11 +85,12 @@ def main() -> None:
 
     rows = []
     for workflow, config in CONFIGS.items():
-        query = f"repos/{opts.repo}/actions/workflows/{workflow}/runs?per_page=100&status=completed"
+        query = f"repos/{opts.repo}/actions/workflows/{workflow}/runs?per_page=100"
         if opts.branch:
             query += f"&branch={opts.branch}"
         pages = gh_json(query)
-        for run in (r for page in pages for r in page["workflow_runs"]):
+        runs = (r for page in pages for r in page["workflow_runs"] if r["status"] == "completed")
+        for run in runs:
             job_pages = gh_json(f"repos/{opts.repo}/actions/runs/{run['id']}/jobs?per_page=100")
             jobs = [j for page in job_pages for j in page["jobs"]]
             starts = [ts(j["started_at"]) for j in jobs if j["started_at"]]
