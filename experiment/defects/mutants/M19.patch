@@ -1,0 +1,12 @@
+diff --git a/mlbstatsapi/_http.py b/mlbstatsapi/_http.py
+--- a/mlbstatsapi/_http.py
++++ b/mlbstatsapi/_http.py
+@@ -67,7 +67,7 @@
+ ) -> dict | list | None:
+     """Best-effort JSON extraction from an error response."""
+     try:
+-        if not response.content:
++        if response.content:
+             return None
+ 
+         data = response.json()

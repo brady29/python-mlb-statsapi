@@ -1,0 +1,40 @@
+diff --git a/mlbstatsapi/mlb_dataadapter.py b/mlbstatsapi/mlb_dataadapter.py
+--- a/mlbstatsapi/mlb_dataadapter.py
++++ b/mlbstatsapi/mlb_dataadapter.py
+@@ -114,16 +114,27 @@
+ 
+     def __init__(
+         self,
+-        status_code: int,
+-        message: str,
+-        data: Dict | None = None,
++        hostname: str = 'statsapi.mlb.com',
++        ver: str = 'v1',
++        logger: logging.Logger | None = None,
++        timeout: TimeoutType = DEFAULT_TIMEOUT,
++        session: requests.Session | None = None,
++        *,
++        strict_http: bool = True,
+     ):
+-        self.status_code = int(status_code)
+-        self.message = str(message)
+-
+-        # Copy so caller-owned dictionaries are not mutated when copyright is removed.
+-        self.data = dict(data) if data is not None else {}
+-        self.data.pop("copyright", None)
++        # strict_http defaults to True in version 1.0; pass False for the
++        # historical empty-result compatibility path on final non-404 4xx.
++        self.url = f'https://{hostname}/api/{ver}/'
++        self._logger = logger or logging.getLogger(__name__)
++        self._timeout = timeout
++        self._strict_http = strict_http
++        self._owns_session = session is not None
++        if session is None:
++            self._session = requests.Session()
++            _configure_library_session(self._session)
++        else:
++            self._session = session
++        self._closed = False
+ 
+ 
+ class MlbDataAdapter:

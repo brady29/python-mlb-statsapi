@@ -1,0 +1,12 @@
+diff --git a/mlbstatsapi/mlb_dataadapter.py b/mlbstatsapi/mlb_dataadapter.py
+--- a/mlbstatsapi/mlb_dataadapter.py
++++ b/mlbstatsapi/mlb_dataadapter.py
+@@ -63,7 +63,7 @@
+         ),
+     )
+     session.mount(
+-        "http://",
++        None,
+         HTTPAdapter(
+             max_retries=create_retry_policy(),
+         ),

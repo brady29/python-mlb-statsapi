@@ -1,0 +1,12 @@
+diff --git a/mlbstatsapi/_http.py b/mlbstatsapi/_http.py
+--- a/mlbstatsapi/_http.py
++++ b/mlbstatsapi/_http.py
+@@ -108,7 +108,7 @@
+ ) -> MlbHttpError:
+     """Build MlbHttpError from transport-neutral response context."""
+     try:
+-        response_data = _extract_error_response_data(response)
++        response_data = _extract_error_response_data(None)
+     except Exception:
+         response_data = None
+ 

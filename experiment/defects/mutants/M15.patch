@@ -1,0 +1,12 @@
+diff --git a/mlbstatsapi/_http.py b/mlbstatsapi/_http.py
+--- a/mlbstatsapi/_http.py
++++ b/mlbstatsapi/_http.py
+@@ -31,7 +31,7 @@
+         frame = frame.f_back
+ 
+         while frame is not None:
+-            module_name = frame.f_globals.get("__name__", "")
++            module_name = frame.f_globals.get("")
+ 
+             if not _is_mlbstatsapi_module(module_name):
+                 return stacklevel

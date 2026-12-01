@@ -1,0 +1,12 @@
+diff --git a/mlbstatsapi/mlb_dataadapter.py b/mlbstatsapi/mlb_dataadapter.py
+--- a/mlbstatsapi/mlb_dataadapter.py
++++ b/mlbstatsapi/mlb_dataadapter.py
+@@ -203,7 +203,7 @@
+ 
+         status_code = response.status_code
+ 
+-        if 400 <= status_code <= 499:
++        if 400 < status_code <= 499:
+             self._logger.error(msg=logline_post.format(
+                 'Invalid Request',
+                 status_code,
