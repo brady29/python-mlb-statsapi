@@ -118,7 +118,6 @@ def _build_http_error(
         body_excerpt = None
 
     return MlbHttpError(
-        status_code=status_code,
         reason=reason,
         url=url,
         method=method,
