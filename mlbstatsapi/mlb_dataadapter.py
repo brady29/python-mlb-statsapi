@@ -243,8 +243,7 @@ class MlbDataAdapter:
                 status_code=response.status_code,
                 reason=response.reason,
                 url=response.url or full_url,
-                method="GET",
-            )
+                )
 
         if not 200 <= status_code <= 299:
             raise _build_http_error(
