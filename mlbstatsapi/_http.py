@@ -67,7 +67,7 @@ def _extract_error_response_data(
 ) -> dict | list | None:
     """Best-effort JSON extraction from an error response."""
     try:
-        if not response.content:
+        if response.content:
             return None
 
         data = response.json()
