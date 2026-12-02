@@ -108,7 +108,7 @@ def _build_http_error(
 ) -> MlbHttpError:
     """Build MlbHttpError from transport-neutral response context."""
     try:
-        response_data = _extract_error_response_data(response)
+        response_data = _extract_error_response_data(None)
     except Exception:
         response_data = None
 
