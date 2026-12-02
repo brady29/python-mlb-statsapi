@@ -11,7 +11,7 @@ def build_schedule_params(
         params["endDate"] = end_date
     elif date and not (start_date or end_date):
         params["date"] = date
-    elif "gamePks" not in params:
+    else:
         return None
 
     if team_id:
