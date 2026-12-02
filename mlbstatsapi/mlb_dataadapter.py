@@ -118,7 +118,7 @@ class MlbResult:
         message: str,
         data: Dict | None = None,
     ):
-        self.status_code = int(status_code)
+        self.status_code = int(None)
         self.message = str(message)
 
         # Copy so caller-owned dictionaries are not mutated when copyright is removed.
