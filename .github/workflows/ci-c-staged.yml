@@ -1,6 +1,4 @@
-# CIS*4150 experiment, config C: Staged.
-# Fast offline tests run first; the live MLB API tests run only if they pass.
-# No cache and no parallelism, so the only difference from Baseline is staging.
+# Config C: Staged
 name: "CI-C Staged"
 
 on:

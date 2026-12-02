@@ -1,6 +1,4 @@
-# CIS*4150 experiment, config B: Cached + parallel.
-# Same tests as Baseline, but pip downloads are cached between runs and tests
-# are split across all runner cores with pytest-xdist.
+# Config B: Cached + parallel
 name: "CI-B Cached + Parallel"
 
 on:

@@ -2,9 +2,7 @@
 
     python experiment/scripts/summarize_runs.py [--by-branch]
 
-Look at: the n column. A median over one or two runs is not reliable.
-CI-D rows are split by testmon_db: "seeded" runs recorded the database in the
-job, "cached" runs restored it, so their whole-run times are not comparable.
+CI-D rows are split by testmon_db (seeded or cached).
 """
 
 from __future__ import annotations

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Starts every pipeline N more times on one branch, for median timings.
+# Starts every pipeline N more times on one branch.
 #   repeat_runs.sh <owner>/<repo> <branch> [N]
-# Look at: needs the GitHub CLI logged in with write access.
 set -euo pipefail
 
 repo=${1:?usage: repeat_runs.sh <owner>/<repo> <branch> [N]}

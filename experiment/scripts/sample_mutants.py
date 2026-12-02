@@ -1,27 +1,9 @@
-"""Sample seeded mutants from a finished mutmut run and export them as patches.
-
-Run from the repo root on Linux/WSL after `mutmut run` (mutmut 3 does not run on
-native Windows):
+"""Export mutmut results and the seeded mutant patches (run after `mutmut run`).
 
     python experiment/scripts/sample_mutants.py --seed 4150 --count 25 --frozen
 
-The first 10 mutants are always the original seed-4150 draw (M01-M10). Asking
-for more keeps those ten and draws the rest, with the same generator, from the
-killed mutants that are left, so growing the sample never renumbers a defect.
-
---frozen samples from the committed experiment/mutation/mutmut-results.txt
-instead of this run's results and leaves that file and summary.csv alone. It
-still checks that every sampled mutant was killed in this run. Use it whenever
-the committed results are the ones reported in the paper.
-
-Outputs (all committed so the sample is reproducible without rerunning mutmut):
-    experiment/mutation/mutmut-results.txt   every mutant and its status
-    experiment/mutation/summary.csv          killed/survived/score per module
-    experiment/defects/mutants/M01-*.patch   one git-applyable patch per sample
-    experiment/defects/mutants/sample.csv    the sampled mutant names
-
-Only killed mutants are sampled: a mutant the full offline suite cannot kill
-is invisible to every CI config, so it cannot tell the configs apart.
+M01-M10 never change; extra mutants are drawn after them with the same seed.
+--frozen samples from the committed mutmut-results.txt.
 """
 
 from __future__ import annotations
@@ -49,7 +31,7 @@ def module_of(name: str) -> str:
     return name.split(".x")[0].replace(".", "/") + ".py"
 
 
-BASE_COUNT = 10  # size of the original draw; M01-M10 must never change
+BASE_COUNT = 10
 
 
 def parse_results(text: str) -> dict[str, str]:
@@ -62,7 +44,6 @@ def parse_results(text: str) -> dict[str, str]:
 
 
 def draw_sample(killed: list[str], seed: int, count: int) -> list[str]:
-    """Original draw of BASE_COUNT, then extra draws from what is left."""
     rng = random.Random(seed)
     sample = rng.sample(killed, min(count, BASE_COUNT))
     if count > BASE_COUNT:

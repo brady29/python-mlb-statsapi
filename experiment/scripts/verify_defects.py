@@ -1,14 +1,8 @@
-"""Apply every seeded defect to a clean tree and confirm the offline suite fails.
+"""Apply each seeded defect and count the offline tests it fails.
 
-Run from a clean checkout of ci-experiment (Linux, macOS or Windows):
+    python experiment/scripts/verify_defects.py [--xdist] [--only M11 M12]
 
-    python experiment/scripts/verify_defects.py            # serial
-    python experiment/scripts/verify_defects.py --xdist    # pytest -n auto
-    python experiment/scripts/verify_defects.py --only M11 M12
-
-Writes experiment/defects/verification.csv with, per defect, how many offline
-tests ran and how many failed. Exits 1 if any patch does not apply or leaves
-the offline suite green (such a defect cannot tell the CI configs apart).
+Writes experiment/defects/verification.csv.
 """
 
 from __future__ import annotations

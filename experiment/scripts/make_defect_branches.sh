@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Create one branch per seeded defect from ci-experiment (clean v1.1.1 + CI
-# configs), apply its patch and commit it. Pushing a defect/** branch triggers
-# all four experiment workflows.
-#
-#   experiment/scripts/make_defect_branches.sh            # create branches only
-#   experiment/scripts/make_defect_branches.sh --push     # also push to origin
+# One branch per seeded defect, from ci-experiment.
+#   make_defect_branches.sh [--push]
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
