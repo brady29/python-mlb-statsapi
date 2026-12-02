@@ -223,8 +223,7 @@ class MlbDataAdapter:
             if status_code != 404:
                 _warn_http_compatibility(
                     status_code=status_code,
-                    url=response.url or full_url,
-                )
+                    )
             return MlbResult(
                 status_code=status_code,
                 message=response.reason,
