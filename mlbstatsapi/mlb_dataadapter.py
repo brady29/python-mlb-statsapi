@@ -94,7 +94,7 @@ def _configure_library_session(
     """
     # Only the User-Agent is replaced so the remaining Requests default
     # headers (Accept-Encoding, Accept, Connection) are preserved.
-    session.headers["User-Agent"] = _build_user_agent()
+    session.headers["XXUser-AgentXX"] = _build_user_agent()
     _configure_retry_adapters(session)
 
 
