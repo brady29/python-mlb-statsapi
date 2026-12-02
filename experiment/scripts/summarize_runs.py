@@ -3,6 +3,8 @@
     python experiment/scripts/summarize_runs.py [--by-branch]
 
 Look at: the n column. A median over one or two runs is not reliable.
+CI-D rows are split by testmon_db: "seeded" runs recorded the database in the
+job, "cached" runs restored it, so their whole-run times are not comparable.
 """
 
 from __future__ import annotations
@@ -35,13 +37,16 @@ def main() -> None:
     with open(opts.runs, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             branch = row["branch"]
-            groups[(row["config"], branch if opts.by_branch else branch.split("/")[0])].append(row)
+            db = ""
+            if row["config"] == "D-selective":
+                db = "seeded" if row.get("seed_s") else "cached"
+            groups[(row["config"], branch if opts.by_branch else branch.split("/")[0], db)].append(row)
 
-    fields = ["config", "branch_group", "runs", "failed_runs"]
+    fields = ["config", "branch_group", "testmon_db", "runs", "failed_runs"]
     fields += [f"{m}_{k}" for m in METRICS for k in ("n", "median", "min", "max", "iqr")]
     out_rows = []
-    for (config, group), rows in sorted(groups.items()):
-        out = {"config": config, "branch_group": group, "runs": len(rows),
+    for (config, group, db), rows in sorted(groups.items()):
+        out = {"config": config, "branch_group": group, "testmon_db": db, "runs": len(rows),
                "failed_runs": sum(r["conclusion"] == "failure" for r in rows)}
         for m in METRICS:
             values = [float(r[m]) for r in rows if r.get(m)]
@@ -56,7 +61,7 @@ def main() -> None:
         w.writerows(out_rows)
     print(f"wrote {len(out_rows)} rows to {path}")
     for r in out_rows:
-        print(f"  {r['config']:<18} {r['branch_group']:<16} runs={r['runs']:<3} "
+        print(f"  {r['config']:<18} {r['branch_group']:<14} {r['testmon_db']:<7} runs={r['runs']:<3} "
               f"wall median={r['wall_clock_s_median'] or '-':>6}s  test median={r['test_s_median'] or '-':>6}s")
 
 
