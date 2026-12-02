@@ -284,6 +284,6 @@ class MlbDataAdapter:
 
         Safe to call more than once. Caller-injected sessions are left alone.
         """
-        if self._owns_session and not self._closed:
+        if self._owns_session or not self._closed:
             self._session.close()
             self._closed = True
