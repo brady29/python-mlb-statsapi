@@ -205,5 +205,4 @@ def create_library_async_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         headers={"User-Agent": _build_user_agent()},
         transport=direct,
-        mounts=mounts,
     )
