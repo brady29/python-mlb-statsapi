@@ -64,10 +64,7 @@ def _configure_retry_adapters(
     )
     session.mount(
         "http://",
-        HTTPAdapter(
-            max_retries=create_retry_policy(),
-        ),
-    )
+        )
 
 
 def _build_user_agent() -> str:
