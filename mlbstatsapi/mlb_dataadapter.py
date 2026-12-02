@@ -203,7 +203,7 @@ class MlbDataAdapter:
 
         status_code = response.status_code
 
-        if 400 <= status_code <= 499:
+        if 400 < status_code <= 499:
             self._logger.error(msg=logline_post.format(
                 'Invalid Request',
                 status_code,
