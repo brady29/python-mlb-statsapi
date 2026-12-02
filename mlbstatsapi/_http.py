@@ -24,7 +24,7 @@ def _is_mlbstatsapi_module(module_name: str) -> bool:
 
 def _compatibility_warning_stacklevel() -> int:
     """Return a warnings.warn stacklevel for the first non-package caller."""
-    frame = inspect.currentframe()
+    frame = None
     stacklevel = 1
 
     try:
