@@ -123,7 +123,7 @@ class MlbResult:
 
         # Copy so caller-owned dictionaries are not mutated when copyright is removed.
         self.data = dict(data) if data is not None else {}
-        self.data.pop("copyright", None)
+        self.data.pop(None, None)
 
 
 class MlbDataAdapter:
