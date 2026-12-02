@@ -1,5 +1,4 @@
-# Config B2: Parallel only. Baseline with tests split across cores.
-# Look at: compare with A to see what parallelism alone saves.
+# Config B2: Parallel only
 name: "CI-B2 Parallel"
 
 on:

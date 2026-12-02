@@ -1,12 +1,4 @@
-# CIS*4150 experiment: generate and verify the seeded mutant patches.
-# Manual only (Actions tab > "Experiment: seed mutants" > Run workflow).
-#
-# Runs mutmut on Linux, exports the sampled mutants as patches
-# (M01..M<count>), checks that the first ten are byte-identical to the ones
-# already committed, then applies every defect patch (real + mutants) and
-# confirms the offline suite fails. With "commit" ticked the new patches are
-# pushed to the branch the workflow was started from. That push is made with
-# the workflow token, so it does not trigger the experiment pipelines.
+# Generates and verifies the mutant patches. Manual run only.
 name: "Experiment: seed mutants"
 
 on:

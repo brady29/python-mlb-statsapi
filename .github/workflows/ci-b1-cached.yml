@@ -1,5 +1,4 @@
-# Config B1: Cached only. Baseline plus a pip download cache.
-# Look at: compare with A to see what caching alone saves.
+# Config B1: Cached only
 name: "CI-B1 Cached"
 
 on:

@@ -1,5 +1,4 @@
-# CIS*4150 experiment, config A: Baseline.
-# Every test (offline + live MLB API), one job, serial, no dependency cache.
+# Config A: Baseline
 name: "CI-A Baseline"
 
 on:

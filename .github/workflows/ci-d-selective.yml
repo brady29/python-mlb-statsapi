@@ -1,6 +1,4 @@
-# Config D: Selective. Runs only the tests a change affects (pytest-testmon).
-# Look at: the "Seed" step. It runs only when the cached database is missing,
-# and its time is reported separately from the test step.
+# Config D: Selective
 name: "CI-D Selective"
 
 on:

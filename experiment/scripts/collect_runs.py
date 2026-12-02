@@ -15,7 +15,6 @@ One row per completed workflow run (latest attempt). Times are seconds.
   wall_clock_excl_seed_s  wall_clock_s minus seed_s
   jobs             job:conclusion:seconds for every job, ';'-separated
 
-Look at: compare pipelines on test_s; wall_clock_s also includes setup.
 """
 
 from __future__ import annotations

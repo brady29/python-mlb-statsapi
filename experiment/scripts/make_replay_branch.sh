@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Builds replay/last-N: the last N commits before v1.1.1, each with the
-# experiment files added.
-#   make_replay_branch.sh 30          build locally
-#   make_replay_branch.sh 30 --push   push one commit at a time
-# Look at: --push starts every pipeline once per commit (N x 6 runs).
+# Builds replay/last-N from the last N commits before v1.1.1.
+#   make_replay_branch.sh N [--push]
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

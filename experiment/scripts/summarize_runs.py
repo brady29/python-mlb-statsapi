@@ -1,8 +1,6 @@
 """Median timings per pipeline, from results/runs.csv.
 
     python experiment/scripts/summarize_runs.py [--by-branch]
-
-Look at: the n column. A median over one or two runs is not reliable.
 """
 
 from __future__ import annotations

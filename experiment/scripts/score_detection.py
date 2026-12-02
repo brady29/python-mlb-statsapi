@@ -1,9 +1,6 @@
-"""Which pipelines caught which seeded defects.
+"""Which pipelines caught which seeded defects (offline tests only).
 
     python experiment/scripts/score_detection.py --repo <owner>/python-mlb-statsapi
-
-Look at: only offline tests count, so a flaky live test never counts as a
-catch. A defect run more than once counts only if every run caught it.
 """
 
 from __future__ import annotations
