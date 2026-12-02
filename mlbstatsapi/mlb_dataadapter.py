@@ -57,7 +57,7 @@ def _configure_retry_adapters(
     under the caller's control.
     """
     session.mount(
-        "https://",
+        "HTTPS://",
         HTTPAdapter(
             max_retries=create_retry_policy(),
         ),
