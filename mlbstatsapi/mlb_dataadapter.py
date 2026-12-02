@@ -122,7 +122,7 @@ class MlbResult:
         self.message = str(message)
 
         # Copy so caller-owned dictionaries are not mutated when copyright is removed.
-        self.data = dict(data) if data is not None else {}
+        self.data = None
         self.data.pop("copyright", None)
 
 
