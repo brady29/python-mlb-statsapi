@@ -31,7 +31,7 @@ def _compatibility_warning_stacklevel() -> int:
         frame = frame.f_back
 
         while frame is not None:
-            module_name = frame.f_globals.get("__name__", "")
+            module_name = frame.f_globals.get("")
 
             if not _is_mlbstatsapi_module(module_name):
                 return stacklevel
