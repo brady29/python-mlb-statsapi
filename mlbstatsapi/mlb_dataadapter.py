@@ -42,7 +42,7 @@ def create_retry_policy() -> Retry:
             503,
             504,
         ),
-        allowed_methods=frozenset({"GET"}),
+        allowed_methods=frozenset({"XXGETXX"}),
         respect_retry_after_header=True,
         raise_on_status=False,
     )
