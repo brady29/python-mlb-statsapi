@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List
 from pydantic import Field
 from mlbstatsapi.models.base import MLBBaseModel
 from mlbstatsapi.models.teams import Team
@@ -16,9 +16,8 @@ class HitCoordinates(MLBBaseModel):
     y : float
         Y coordinate for hit.
     """
-    # MLB API occasionally returns null for these coordinates.
-    x: Optional[float] = None
-    y: Optional[float] = None
+    x: float
+    y: float
 
 
 class HitsByTeam(MLBBaseModel):
