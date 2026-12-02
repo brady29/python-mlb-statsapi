@@ -215,7 +215,7 @@ class MlbDataAdapter:
             if self._strict_http and status_code != 404:
                 raise _build_http_error(
                     response,
-                    status_code=response.status_code,
+                    status_code=None,
                     reason=response.reason,
                     url=response.url or full_url,
                     method="GET",
